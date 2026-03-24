@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DataForge — AI Data Processing Pipeline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #1a2744;
+      --primary-dark: #111c33;
+      --secondary: #2d4070;
+      --accent: #c9a84c;
+      --accent-light: #e4c97a;
+      --accent-dark: #a8882e;
+      --purple: #2d1a44;
+      --text: #2c2c2c;
+      --text-muted: #6b7280;
+      --border: rgba(0,0,0,0.08);
+      --shadow-md: 0 8px 32px rgba(0,0,0,0.10);
+      --shadow-lg: 0 20px 60px rgba(0,0,0,0.16);
+      --radius: 16px;
+      --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font); color: var(--text); background: #f5f7fa; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+
+    /* NAV */
+    nav {
+      background: rgba(26,39,68,0.97); backdrop-filter: blur(20px);
+      padding: 0 1.5rem; height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 4px 30px rgba(0,0,0,0.25);
+    }
+    .nav-brand { display: flex; align-items: center; gap: 0.6rem; color: #fff; font-weight: 700; font-size: 1rem; text-decoration: none; }
+    .nav-logo { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+    .nav-badge { background: rgba(201,168,76,0.15); color: var(--accent); border: 1px solid rgba(201,168,76,0.3); border-radius: 20px; padding: 2px 10px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; }
+    .nav-status { display: flex; align-items: center; gap: 0.5rem; color: rgba(255,255,255,0.6); font-size: 0.8rem; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+    /* LAYOUT */
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 1.5rem; }
+    .page-header { background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%); padding: 2.5rem 1.5rem; }
+    .page-header h1 { color: #fff; font-size: 1.8rem; font-weight: 800; display: flex; align-items: center; gap: 0.6rem; }
+    .page-header p { color: rgba(255,255,255,0.65); margin-top: 0.4rem; font-size: 0.95rem; }
+    .main { padding: 2rem 1.5rem; }
+
+    /* STAT CARDS */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: #fff; border-radius: var(--radius); padding: 1.4rem; box-shadow: var(--shadow-md); border: 1px solid var(--border); }
+    .stat-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; margin-bottom: 0.75rem; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--primary); line-height: 1; }
+    .stat-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.3rem; font-weight: 600; }
+    .icon-blue { background: rgba(26,39,68,0.08); }
+    .icon-gold { background: rgba(201,168,76,0.12); }
+    .icon-green { background: rgba(34,197,94,0.1); }
+    .icon-purple { background: rgba(45,26,68,0.08); }
+
+    /* GRID */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    .grid-charts { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    @media(max-width: 900px) { .grid-2, .grid-charts { grid-template-columns: 1fr; } }
+
+    /* CARDS */
+    .card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-md); border: 1px solid var(--border); overflow: hidden; }
+    .card-header { padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .card-title { font-weight: 700; font-size: 0.95rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
+    .card-body { padding: 1.5rem; }
+
+    /* UPLOAD ZONE */
+    .upload-zone {
+      border: 2px dashed rgba(201,168,76,0.4); border-radius: 12px;
+      padding: 2.5rem; text-align: center; cursor: pointer;
+      transition: var(--transition); background: rgba(201,168,76,0.03);
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--accent); background: rgba(201,168,76,0.07);
+    }
+    .upload-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .upload-zone h3 { font-size: 1rem; color: var(--primary); font-weight: 700; }
+    .upload-zone p { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.3rem; }
+    #file-input { display: none; }
+    .file-name { font-size: 0.85rem; color: var(--accent-dark); font-weight: 600; margin-top: 0.6rem; }
+
+    /* FORM */
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--primary); margin-bottom: 0.4rem; }
+    select, input[type=text] {
+      width: 100%; padding: 0.65rem 0.9rem; border: 1px solid rgba(0,0,0,0.15);
+      border-radius: 8px; font-size: 0.9rem; font-family: var(--font);
+      color: var(--text); background: #fff; transition: var(--transition);
+    }
+    select:focus, input[type=text]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(201,168,76,0.15); }
+    .form-group { margin-top: 1rem; }
+    .btn-process {
+      width: 100%; margin-top: 1.25rem;
+      background: linear-gradient(135deg, var(--primary), var(--purple));
+      color: #fff; border: none; border-radius: 10px;
+      padding: 0.9rem; font-size: 1rem; font-weight: 700;
+      cursor: pointer; transition: var(--transition); font-family: var(--font);
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    }
+    .btn-process:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(26,39,68,0.3); }
+    .btn-process:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* JOB QUEUE */
+    .job-item { display: flex; align-items: center; gap: 0.9rem; padding: 0.85rem 0; border-bottom: 1px solid var(--border); }
+    .job-item:last-child { border-bottom: none; }
+    .job-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
+    .job-info { flex: 1; min-width: 0; }
+    .job-name { font-size: 0.85rem; font-weight: 600; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .job-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 1px; }
+    .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 2px 9px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; }
+    .badge-completed { background: rgba(34,197,94,0.1); color: #16a34a; }
+    .badge-processing { background: rgba(59,130,246,0.1); color: #2563eb; }
+    .badge-pending { background: rgba(156,163,175,0.15); color: #6b7280; }
+    .badge-failed { background: rgba(239,68,68,0.1); color: #dc2626; }
+    .btn-sm { padding: 0.3rem 0.7rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; border: none; font-family: var(--font); }
+    .btn-view { background: rgba(26,39,68,0.07); color: var(--primary); transition: var(--transition); }
+    .btn-view:hover { background: var(--primary); color: #fff; }
+    .btn-dl { background: rgba(201,168,76,0.12); color: var(--accent-dark); transition: var(--transition); }
+    .btn-dl:hover { background: var(--accent); color: var(--primary); }
+
+    /* RESULTS TABLE */
+    .results-section { margin-top: 1.5rem; display: none; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { background: rgba(26,39,68,0.04); padding: 0.65rem 1rem; text-align: left; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+    td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); vertical-align: top; max-width: 260px; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(26,39,68,0.015); }
+    .td-input { color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+    .td-output { font-family: monospace; font-size: 0.78rem; white-space: pre-wrap; color: var(--primary); max-width: 340px; }
+    .sentiment-positive { color: #16a34a; font-weight: 700; }
+    .sentiment-negative { color: #dc2626; font-weight: 700; }
+    .sentiment-neutral { color: #6b7280; font-weight: 700; }
+    .urgency-critical { color: #dc2626; font-weight: 700; }
+    .urgency-high { color: #ea580c; font-weight: 700; }
+    .urgency-medium { color: #ca8a04; font-weight: 700; }
+    .urgency-low { color: #16a34a; font-weight: 700; }
+
+    /* CHARTS */
+    .chart-wrap { height: 200px; position: relative; }
+
+    /* EMPTY STATE */
+    .empty-state { text-align: center; padding: 2rem; color: var(--text-muted); }
+    .empty-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .empty-state p { font-size: 0.85rem; }
+
+    /* PROGRESS */
+    .progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 0.4rem; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-light)); border-radius: 2px; transition: width 0.3s; }
+
+    /* ALERT */
+    .alert { padding: 0.85rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
+    .alert-demo { background: rgba(201,168,76,0.12); border: 1px solid rgba(201,168,76,0.3); color: var(--accent-dark); }
+    .alert-error { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); color: #dc2626; }
+    .alert-success { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2); color: #16a34a; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-brand">
+    <div class="nav-logo">🔄</div>
+    <span>DataForge</span>
+    <span class="nav-badge">AI Pipeline</span>
+  </a>
+  <div class="nav-status">
+    <div class="status-dot" id="api-dot" style="background:#f59e0b;"></div>
+    <span id="api-status-text">Connecting…</span>
+  </div>
+</nav>
+
+<div class="page-header">
+  <div class="container">
+    <h1>🔄 DataForge Dashboard</h1>
+    <p>AI-powered data processing pipeline — upload messy data, get clean structured results</p>
+  </div>
+</div>
+
+<div class="main container">
+
+  <div id="demo-alert" class="alert alert-demo" style="display:block;">
+    ⚡ <strong>Demo Mode:</strong> Showing sample data. Upload a file to process real data with the AI pipeline.
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon icon-blue">📊</div>
+      <div class="stat-value" id="stat-total">—</div>
+      <div class="stat-label">Total Jobs</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-green">✅</div>
+      <div class="stat-value" id="stat-completed">—</div>
+      <div class="stat-label">Completed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-gold">📦</div>
+      <div class="stat-value" id="stat-items">—</div>
+      <div class="stat-label">Items Processed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-purple">⚡</div>
+      <div class="stat-value" id="stat-today">—</div>
+      <div class="stat-label">Processed Today</div>
+    </div>
+  </div>
+
+  <!-- UPLOAD + QUEUE -->
+  <div class="grid-2">
+
+    <!-- Upload Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📁 Upload & Process</div>
+      </div>
+      <div class="card-body">
+        <div class="upload-zone" id="upload-zone">
+          <div class="upload-icon">📂</div>
+          <h3>Drop file here or click to browse</h3>
+          <p>Supports CSV, JSON, TXT files (up to 500 rows)</p>
+          <div class="file-name" id="file-name"></div>
+        </div>
+        <input type="file" id="file-input" accept=".csv,.json,.txt,.text">
+
+        <div class="form-group">
+          <label for="template-select">Processing Template</label>
+          <select id="template-select">
+            <option value="sentiment">Sentiment Analysis — classify reviews &amp; text</option>
+            <option value="product_attributes">Product Attribute Extraction</option>
+            <option value="entity_extraction">Entity Extraction — people, orgs, locations</option>
+            <option value="classification">Support Ticket Classification</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="col-input">Text Column Name <span style="color:var(--text-muted);font-weight:400;">(CSV only, optional)</span></label>
+          <input type="text" id="col-input" placeholder="Auto-detected from headers">
+        </div>
+
+        <button class="btn-process" id="process-btn" onclick="submitJob()">
+          ⚡ Process Data
+        </button>
+      </div>
+    </div>
+
+    <!-- Job Queue -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🗂️ Job Queue</div>
+        <button class="btn-sm btn-view" onclick="loadJobs()">↻ Refresh</button>
+      </div>
+      <div class="card-body" style="padding:0.5rem 1.5rem;">
+        <div id="job-list">
+          <div class="empty-state">
+            <div class="empty-icon">🗂️</div>
+            <p>No jobs yet — upload a file to start</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CHARTS -->
+  <div class="grid-charts">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📈 Items Processed / Day</div>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">
+          <canvas id="daily-chart"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🍩 Template Distribution</div>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">
+          <canvas id="dist-chart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card" id="results-card" style="display:none;">
+    <div class="card-header">
+      <div class="card-title">📋 Results Preview</div>
+      <div style="display:flex;gap:0.5rem;">
+        <button class="btn-sm btn-dl" id="dl-csv-btn">⬇ CSV</button>
+        <button class="btn-sm btn-dl" id="dl-json-btn">⬇ JSON</button>
+      </div>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div class="table-wrap" id="results-table-wrap"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let apiOnline = false;
+let selectedFile = null;
+let activeJobId = null;
+let pollTimer = null;
+let dailyChart = null, distChart = null;
+
+// ── Chart colors (match portfolio) ─────────────────────────────────────────
+const COLORS = ['#c9a84c','#1a2744','#2d4070','#2d1a44','#3d2a6e','#e4c97a'];
+
+// ── Demo data ──────────────────────────────────────────────────────────────
+const DEMO_JOBS = [
+  { id:'demo1', template:'sentiment', filename:'reviews.csv', status:'completed', total_items:120, processed_items:120, created_at:'2025-03-23T14:20:00' },
+  { id:'demo2', template:'product_attributes', filename:'products.csv', status:'completed', total_items:45, processed_items:45, created_at:'2025-03-23T11:10:00' },
+  { id:'demo3', template:'classification', filename:'tickets.txt', status:'completed', total_items:88, processed_items:88, created_at:'2025-03-22T09:05:00' },
+  { id:'demo4', template:'entity_extraction', filename:'contracts.json', status:'processing', total_items:30, processed_items:18, created_at:'2025-03-24T20:00:00' },
+];
+const DEMO_STATS = { total_jobs:4, completed_jobs:3, failed_jobs:0, total_items:253, daily:[
+  {date:'2025-03-18',items_processed:34},{date:'2025-03-19',items_processed:67},
+  {date:'2025-03-20',items_processed:12},{date:'2025-03-21',items_processed:89},
+  {date:'2025-03-22',items_processed:88},{date:'2025-03-23',items_processed:165},
+  {date:'2025-03-24',items_processed:18},
+]};
+
+// ── API helpers ────────────────────────────────────────────────────────────
+async function apiGet(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+async function checkApi() {
+  try {
+    await apiGet('/api/stats');
+    apiOnline = true;
+    document.getElementById('api-dot').style.background = '#22c55e';
+    document.getElementById('api-status-text').textContent = 'API Online';
+    document.getElementById('demo-alert').style.display = 'none';
+  } catch {
+    apiOnline = false;
+    document.getElementById('api-dot').style.background = '#f59e0b';
+    document.getElementById('api-status-text').textContent = 'Demo Mode';
+  }
+  loadStats();
+  loadJobs();
+}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+async function loadStats() {
+  let s;
+  try { s = apiOnline ? await apiGet('/api/stats') : DEMO_STATS; } catch { s = DEMO_STATS; }
+  document.getElementById('stat-total').textContent = s.total_jobs;
+  document.getElementById('stat-completed').textContent = s.completed_jobs;
+  document.getElementById('stat-items').textContent = s.total_items.toLocaleString();
+  const today = new Date().toISOString().slice(0,10);
+  const todayRow = (s.daily || []).find(d => d.date === today);
+  document.getElementById('stat-today').textContent = todayRow ? todayRow.items_processed.toLocaleString() : '0';
+
+  renderDailyChart(s.daily || []);
+}
+
+function renderDailyChart(daily) {
+  const ctx = document.getElementById('daily-chart').getContext('2d');
+  const labels = daily.map(d => d.date.slice(5));
+  const data = daily.map(d => d.items_processed);
+  if (dailyChart) dailyChart.destroy();
+  dailyChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Items', data, backgroundColor: 'rgba(201,168,76,0.7)', borderColor: '#c9a84c', borderWidth: 1, borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' } }, x: { grid: { display: false } } } }
+  });
+}
+
+// ── Jobs ───────────────────────────────────────────────────────────────────
+async function loadJobs() {
+  let jobs;
+  try { jobs = apiOnline ? await apiGet('/api/jobs') : DEMO_JOBS; } catch { jobs = DEMO_JOBS; }
+  renderJobs(jobs);
+  renderDistChart(jobs);
+}
+
+const TEMPLATE_LABELS = { sentiment:'Sentiment', product_attributes:'Products', entity_extraction:'Entities', classification:'Tickets' };
+const TEMPLATE_ICONS = { sentiment:'💬', product_attributes:'🛍️', entity_extraction:'🔎', classification:'🎫' };
+
+function renderJobs(jobs) {
+  const el = document.getElementById('job-list');
+  if (!jobs.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">🗂️</div><p>No jobs yet</p></div>'; return; }
+  el.innerHTML = jobs.slice(0,8).map(j => {
+    const progress = j.total_items ? Math.round((j.processed_items/j.total_items)*100) : 0;
+    return `<div class="job-item">
+      <div class="job-icon icon-gold">${TEMPLATE_ICONS[j.template]||'📄'}</div>
+      <div class="job-info">
+        <div class="job-name">${j.filename||'upload'}</div>
+        <div class="job-meta">${TEMPLATE_LABELS[j.template]||j.template} · ${j.processed_items}/${j.total_items} items</div>
+        ${j.status==='processing'?`<div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>`:''}
+      </div>
+      <span class="badge badge-${j.status}">${j.status}</span>
+      ${j.status==='completed'?`<button class="btn-sm btn-view" onclick="viewJob('${j.id}')">View</button>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderDistChart(jobs) {
+  const counts = {};
+  jobs.forEach(j => { counts[j.template] = (counts[j.template]||0) + 1; });
+  const labels = Object.keys(counts).map(k => TEMPLATE_LABELS[k]||k);
+  const data = Object.values(counts);
+  const ctx = document.getElementById('dist-chart').getContext('2d');
+  if (distChart) distChart.destroy();
+  if (!data.length) { return; }
+  distChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: COLORS.slice(0, data.length), borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }, cutout: '65%' }
+  });
+}
+
+// ── Upload ─────────────────────────────────────────────────────────────────
+const zone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+
+zone.addEventListener('click', () => fileInput.click());
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', () => handleFile(fileInput.files[0]));
+
+function handleFile(file) {
+  if (!file) return;
+  selectedFile = file;
+  document.getElementById('file-name').textContent = '📎 ' + file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+}
+
+async function submitJob() {
+  if (!selectedFile) { alert('Please select a file first'); return; }
+  if (!apiOnline) { alert('API is offline — running in demo mode. Start the server with: uvicorn app:app --reload'); return; }
+
+  const btn = document.getElementById('process-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Submitting…';
+
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  fd.append('template', document.getElementById('template-select').value);
+  const col = document.getElementById('col-input').value.trim();
+  if (col) fd.append('text_column', col);
+
+  try {
+    const r = await fetch('/api/process', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Server error');
+    activeJobId = data.job_id;
+    btn.textContent = `⚡ Processing ${data.items} items…`;
+    startPolling();
+    loadJobs();
+  } catch(e) {
+    alert('Error: ' + e.message);
+    btn.disabled = false;
+    btn.textContent = '⚡ Process Data';
+  }
+}
+
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    if (!activeJobId) { clearInterval(pollTimer); return; }
+    try {
+      const job = await apiGet(`/api/jobs/${activeJobId}`);
+      if (job.status === 'completed') {
+        clearInterval(pollTimer);
+        document.getElementById('process-btn').disabled = false;
+        document.getElementById('process-btn').textContent = '⚡ Process Data';
+        loadStats(); loadJobs();
+        viewJob(activeJobId);
+      } else if (job.status === 'failed') {
+        clearInterval(pollTimer);
+        document.getElementById('process-btn').disabled = false;
+        document.getElementById('process-btn').textContent = '⚡ Process Data';
+        alert('Job failed: ' + job.error);
+      }
+    } catch {}
+  }, 1500);
+}
+
+// ── Results ────────────────────────────────────────────────────────────────
+async function viewJob(jobId) {
+  let job;
+  try { job = await apiGet(`/api/jobs/${jobId}`); } catch { return; }
+  if (!job.results || !job.results.length) return;
+
+  const card = document.getElementById('results-card');
+  card.style.display = 'block';
+  card.scrollIntoView({ behavior:'smooth', block:'nearest' });
+
+  // Download buttons
+  document.getElementById('dl-csv-btn').onclick = () => window.open(`/api/jobs/${jobId}/download?fmt=csv`);
+  document.getElementById('dl-json-btn').onclick = () => window.open(`/api/jobs/${jobId}/download?fmt=json`);
+
+  // Render table
+  const results = job.results.slice(0, 50);
+  const template = job.template;
+  let rows = '';
+
+  results.forEach(r => {
+    const o = r.output || {};
+    let outputHtml = '';
+    if (template === 'sentiment') {
+      const cls = `sentiment-${o.sentiment||'neutral'}`;
+      outputHtml = `<span class="${cls}">${(o.sentiment||'').toUpperCase()}</span> <span style="color:var(--text-muted)">${Math.round((o.confidence||0)*100)}%</span><br><small>${(o.topics||[]).join(', ')}</small>`;
+    } else if (template === 'classification') {
+      const uc = `urgency-${o.urgency||'low'}`;
+      outputHtml = `<span class="${uc}">${(o.urgency||'').toUpperCase()}</span> · ${o.department||''}<br><small>${o.intent||''}</small>`;
+    } else {
+      outputHtml = `<pre class="td-output">${JSON.stringify(o, null, 2).slice(0,300)}</pre>`;
+    }
+    rows += `<tr><td class="td-input">${(r.input||'').slice(0,120)}</td><td>${outputHtml}</td></tr>`;
+  });
+
+  document.getElementById('results-table-wrap').innerHTML = `
+    <table>
+      <thead><tr><th>Input</th><th>Output</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+checkApi();
+setInterval(checkApi, 30000);
+</script>
+</body>
+</html>

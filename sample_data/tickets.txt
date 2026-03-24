@@ -1,0 +1,10 @@
+I cannot log into my account at all! The password reset email never arrives. I have an important meeting in 1 hour and need access urgently!!!
+My invoice from last month shows double charges. I was billed €49.99 twice on March 15. Please refund the duplicate charge immediately.
+Hi, I'm interested in upgrading my plan to the Pro tier. Can you tell me what features are included and the pricing?
+The API returns a 500 error when I try to upload files larger than 10MB. This is blocking our entire workflow. Stack trace: TypeError at line 847.
+Just wanted to say thank you for the quick help last week. Your support team was fantastic!
+I've been trying to cancel my subscription for 3 days but the cancel button on my account page doesn't work. Please cancel immediately.
+Can you explain the difference between the Basic and Professional plans? I need to decide by end of week.
+Our entire production database is down. We cannot serve any customers. This is a P0 emergency. Please escalate immediately.
+The mobile app crashes every time I try to export a PDF report. iPhone 15 Pro, iOS 17.2. This has happened consistently for 2 weeks.
+I'd like to request a bulk discount for 50 licenses for our team. Who should I speak with?
